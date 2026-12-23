@@ -1,0 +1,26 @@
+import app from "./app.js";
+import { initAuth } from "./auth/auth.service.js";
+import { config } from "./config.js";
+import { connectToMongo } from "./db/mongo.js";
+import { initMatches } from "./matches/matches.service.js";
+
+async function start() {
+  if (!process.env.JWT_SECRET) {
+    throw new Error("JWT_SECRET is empty. Add a long random value to the .env file.");
+  }
+
+  await connectToMongo();
+
+  // Setup for each module (indexes, seed data).
+  await initAuth();
+  await initMatches();
+
+  app.listen(config.port, () => {
+    console.log(`Server running on http://localhost:${config.port}`);
+  });
+}
+
+start().catch((error) => {
+  console.error("Could not start the server:", error.message);
+  process.exit(1);
+});
