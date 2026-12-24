@@ -1,6 +1,7 @@
 import { config } from "../config.js";
 import { HttpError } from "../lib/errors.js";
 import {
+  changeSimControl,
   createBallIndexes,
   findAllMatches,
   findBallsAfter,
@@ -90,4 +91,16 @@ export async function getMatchDetails(id: string) {
 export async function getBallsAfter(id: string, since: number) {
   if (!(await findMatch(id))) throw new HttpError(404, "Match not found");
   return findBallsAfter(id, since);
+}
+
+export type SimAction = "ball" | "pause" | "resume" | "reset";
+
+// Admin controls for the demo match. The simulator picks the change up on its next tick.
+export async function simulate(id: string, action: SimAction) {
+  if (!(await findMatch(id))) throw new HttpError(404, "Match not found");
+
+  if (action === "pause") await changeSimControl(id, { paused: true });
+  if (action === "resume") await changeSimControl(id, { paused: false });
+  if (action === "ball") await changeSimControl(id, { pendingChange: 1 }); // bowl one ball even if paused
+  if (action === "reset") await changeSimControl(id, { reset: true }); // start a fresh match
 }

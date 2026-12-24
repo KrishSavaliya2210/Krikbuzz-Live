@@ -7,6 +7,8 @@ export type MatchRecord = {
   title: string;
   teams: string[];
   oversPerInnings: number;
+  // Admin controls for the simulator. The simulator reads these on every ball.
+  sim?: { paused: boolean; pending: number; reset: boolean };
 };
 
 // One delivery. Every ball also stores the running totals after it, so a ball alone shows the score.
@@ -61,6 +63,7 @@ export async function seedDemoMatch(oversPerInnings: number) {
         title: "Mumbai Mavericks vs Delhi Dynamos",
         teams: ["Mumbai Mavericks", "Delhi Dynamos"],
         oversPerInnings,
+        sim: { paused: false, pending: 0, reset: false },
       },
     },
     { upsert: true },
@@ -97,4 +100,36 @@ export function findBallsAfter(matchId: string, since: number) {
     .find({ matchId, seq: { $gt: since } }, noId)
     .sort({ seq: 1 })
     .toArray();
+}
+
+// Saves one new ball.
+export async function insertBall(ball: BallRecord) {
+  await balls().insertOne({ ...ball });
+}
+
+// Removes the balls of old cycles so the demo match does not grow forever.
+export async function deleteBallsBeforeCycle(matchId: string, cycle: number) {
+  await balls().deleteMany({ matchId, cycle: { $lt: cycle } });
+}
+
+// What the admin asked the simulator to do. Older matches may not have the field yet.
+export async function readSimControl(matchId: string) {
+  const match = await matches().findOne({ _id: matchId });
+  return { paused: false, pending: 0, reset: false, ...match?.sim };
+}
+
+// Changes the admin controls. `pendingChange` adds to (or subtracts from) the "bowl a ball" counter.
+export async function changeSimControl(
+  matchId: string,
+  change: { paused?: boolean; reset?: boolean; pendingChange?: number },
+) {
+  const set: Record<string, boolean> = {};
+  if (change.paused !== undefined) set["sim.paused"] = change.paused;
+  if (change.reset !== undefined) set["sim.reset"] = change.reset;
+
+  const update: Record<string, object> = {};
+  if (Object.keys(set).length) update.$set = set;
+  if (change.pendingChange) update.$inc = { "sim.pending": change.pendingChange };
+
+  await matches().updateOne({ _id: matchId }, update);
 }

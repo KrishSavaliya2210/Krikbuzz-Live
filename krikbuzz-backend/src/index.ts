@@ -3,6 +3,7 @@ import { initAuth } from "./auth/auth.service.js";
 import { config } from "./config.js";
 import { connectToMongo } from "./db/mongo.js";
 import { initMatches } from "./matches/matches.service.js";
+import { startSimulator } from "./sim/simulator.js";
 
 async function start() {
   if (!process.env.JWT_SECRET) {
@@ -18,6 +19,8 @@ async function start() {
   app.listen(config.port, () => {
     console.log(`Server running on http://localhost:${config.port}`);
   });
+
+  startSimulator(); // the demo match starts playing
 }
 
 start().catch((error) => {

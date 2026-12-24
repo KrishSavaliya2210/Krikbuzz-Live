@@ -9,5 +9,6 @@ export const config = {
   jwtSecret: process.env.JWT_SECRET || "dev-only-secret",
   adminEmail: (process.env.ADMIN_EMAIL ?? "").toLowerCase(),
   oversPerInnings: 5,
+  simIntervalMs: Number(process.env.SIM_INTERVAL_MS ?? 2000), // one ball every 2 seconds (the rule is at most 3)
   adminPassword: process.env.ADMIN_PASSWORD ?? "",
 };
