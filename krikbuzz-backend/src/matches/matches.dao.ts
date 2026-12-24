@@ -133,3 +133,14 @@ export async function changeSimControl(
 
   await matches().updateOne({ _id: matchId }, update);
 }
+
+// Total runs scored in one over, wides and no-balls included.
+export async function sumRunsOfOver(matchId: string, cycle: number, innings: number, over: number) {
+  const result = await balls()
+    .aggregate<{ runs: number }>([
+      { $match: { matchId, cycle, innings, over } },
+      { $group: { _id: null, runs: { $sum: "$runs" } } },
+    ])
+    .toArray();
+  return result[0]?.runs ?? 0;
+}

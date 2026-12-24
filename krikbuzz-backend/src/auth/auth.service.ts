@@ -6,15 +6,15 @@ import { createUser, createUserIndexes, findUserByEmail, saveAdmin } from "./aut
 
 // The service holds the business rules. It uses the dao for anything that needs the database.
 
-// The token proves who the user is. It holds the user id and role.
-function makeToken(id: string, role: string) {
-  return jwt.sign({ id, role }, config.jwtSecret, { expiresIn: "7d" });
+// The token proves who the user is. It holds the user id, role and name.
+function makeToken(id: string, role: string, name: string) {
+  return jwt.sign({ id, role, name }, config.jwtSecret, { expiresIn: "7d" });
 }
 
-// Returns { id, role } if the token is valid, otherwise null.
+// Returns { id, role, name } if the token is valid, otherwise null.
 export function readToken(token: string) {
   try {
-    return jwt.verify(token, config.jwtSecret) as { id: string; role: string };
+    return jwt.verify(token, config.jwtSecret) as { id: string; role: string; name?: string };
   } catch {
     return null;
   }
@@ -29,7 +29,7 @@ export async function signup(email: string, name: string, password: string) {
   const passwordHash = await bcrypt.hash(password, 10);
   const id = await createUser({ email, name, passwordHash, role: "fan", createdAt: new Date() });
 
-  return { token: makeToken(id, "fan"), user: { id, email, name, role: "fan" } };
+  return { token: makeToken(id, "fan", name), user: { id, email, name, role: "fan" } };
 }
 
 export async function login(email: string, password: string) {
@@ -41,7 +41,7 @@ export async function login(email: string, password: string) {
   }
 
   const id = found._id.toString();
-  return { token: makeToken(id, found.role), user: { id, email, name: found.name, role: found.role } };
+  return { token: makeToken(id, found.role, found.name), user: { id, email, name: found.name, role: found.role } };
 }
 
 // Creates the admin account from the .env values. Runs on every start.

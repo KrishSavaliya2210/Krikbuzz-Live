@@ -3,7 +3,9 @@ import { initAuth } from "./auth/auth.service.js";
 import { config } from "./config.js";
 import { connectToMongo } from "./db/mongo.js";
 import { initMatches } from "./matches/matches.service.js";
+import { initPredictions } from "./predictions/predictions.service.js";
 import { startSimulator } from "./sim/simulator.js";
+import { attachWebSocket } from "./ws/hub.js";
 
 async function start() {
   if (!process.env.JWT_SECRET) {
@@ -15,10 +17,13 @@ async function start() {
   // Setup for each module (indexes, seed data).
   await initAuth();
   await initMatches();
+  await initPredictions();
 
-  app.listen(config.port, () => {
+  const server = app.listen(config.port, () => {
     console.log(`Server running on http://localhost:${config.port}`);
   });
+
+  attachWebSocket(server); // fans connect to ws://localhost:4000/ws
 
   startSimulator(); // the demo match starts playing
 }

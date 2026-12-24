@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { config } from "../config.js";
 import { changeSimControl, deleteBallsBeforeCycle, findLastBall, insertBall, readSimControl } from "../matches/matches.dao.js";
+import { scoreFinishedOver } from "../predictions/predictions.service.js";
+import { broadcastBall } from "../ws/hub.js";
 import { takeLease } from "./sim.dao.js";
 import { nextBall } from "./delivery.js";
 
@@ -17,11 +19,13 @@ export async function bowlOne(startNewCycle = false) {
 
   const ball = { ...next, matchId: MATCH_ID, seq: (last?.seq ?? 0) + 1, commentary: null, emittedAt: Date.now() };
   await insertBall(ball);
+  broadcastBall(ball); // send it to every fan right away
+  await scoreFinishedOver(ball); // if this ball ended an over, give out the prediction points
 
   // A new loop of the match started: forget the very old loops.
   if (!last || last.cycle !== ball.cycle) await deleteBallsBeforeCycle(MATCH_ID, ball.cycle - KEEP_CYCLES);
 
-  return ball; // Phase 6 will also send this ball to every connected fan
+  return ball;
 }
 
 // One step of the loop: do we run the simulator, does the admin want something, bowl a ball.
