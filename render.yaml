@@ -1,0 +1,32 @@
+# Render blueprint for the backend (API + WebSocket + simulator).
+# Secrets are marked sync: false, so Render asks you for them in the dashboard. Never put them in this file.
+services:
+  - type: web
+    name: krikbuzz-backend
+    runtime: node
+    rootDir: krikbuzz-backend
+    plan: free # the free plan sleeps when idle: use a paid plan (or keep it awake) for the evaluation
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: MONGODB_URI # your MongoDB Atlas connection string
+        sync: false
+      - key: MONGODB_DB
+        value: krikbuzz
+      - key: JWT_SECRET # a long random value
+        generateValue: true
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: CORS_ORIGIN # the exact address of the frontend, for example https://krikbuzz.vercel.app
+        sync: false
+      - key: GROQ_API_KEY # optional: without it the app uses template commentary and answers
+        sync: false
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-20b
+      - key: REDIS_URL # optional: only needed to run more than one instance
+        sync: false

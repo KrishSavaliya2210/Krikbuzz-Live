@@ -17,6 +17,11 @@ app.get("/api/health", (_req, res) => {
   res.json({ status: "ok" });
 });
 
+// The server clock. The load test uses it to measure how long a ball takes to reach a fan.
+app.get("/api/time", (_req, res) => {
+  res.json({ now: Date.now() });
+});
+
 // Routes of each module. Add one line here for every new module.
 app.use("/api/auth", authRoutes);
 app.use("/api/matches", matchesRoutes);
