@@ -19,3 +19,6 @@ export const STATUS_TEXT: Record<SocketStatus, string> = {
   reconnecting: "Reconnecting…",
   failed: "Disconnected",
 };
+
+export const savedScorecardKey = (matchId: string) => `krikbuzz:scorecard:${matchId}`;
+export const SAVED_BALLS = 12; // how many recent balls to keep for offline

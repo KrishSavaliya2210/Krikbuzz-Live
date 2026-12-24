@@ -100,3 +100,5 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
 
 .admin-actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem; }
 @media (min-width: 560px) { .admin-actions { grid-template-columns: repeat(4, 1fr); } }
+
+.offline { border-color: var(--gold); background: #2a2a14; grid-auto-flow: row; }
