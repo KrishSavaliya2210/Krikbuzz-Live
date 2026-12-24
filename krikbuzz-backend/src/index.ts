@@ -3,9 +3,11 @@ import { initAuth } from "./auth/auth.service.js";
 import { initChat } from "./chat/chat.service.js";
 import { config } from "./config.js";
 import { connectToMongo } from "./db/mongo.js";
+import { connectRedis } from "./lib/redis.js";
 import { initMatches } from "./matches/matches.service.js";
 import { initPredictions } from "./predictions/predictions.service.js";
 import { startSimulator } from "./sim/simulator.js";
+import { bus } from "./ws/bus.js";
 import { attachWebSocket } from "./ws/hub.js";
 
 async function start() {
@@ -14,6 +16,8 @@ async function start() {
   }
 
   await connectToMongo();
+  await connectRedis(config.redisUrl); // optional: lets several servers share live events and rate limits
+  await bus.start();
 
   // Setup for each module (indexes, seed data).
   await initAuth();

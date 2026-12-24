@@ -1,6 +1,7 @@
 import type { Server } from "node:http";
 import { WebSocket, WebSocketServer } from "ws";
 import { findBallsAfter, findMatch, type BallRecord } from "../matches/matches.dao.js";
+import { bus, type BusEvent } from "./bus.js";
 
 // The hub keeps every connected fan and sends each new ball to all of them.
 
@@ -73,15 +74,34 @@ function broadcast(matchId: string, text: string, ballSeq?: number) {
   }
 }
 
-// The simulator calls this after every saved ball.
+// Creating an event = putting it on the bus. The bus gives it to the hub of EVERY server (see bus.ts).
 export function broadcastBall(ball: BallRecord) {
-  broadcast(ball.matchId, JSON.stringify({ type: "ball", ...ball }), ball.seq);
+  bus.publish({ kind: "ball", ball });
 }
 
-// Sends any other kind of message (leaderboard, chat...) to every fan of the match.
+// Any other kind of message (leaderboard, chat, commentary...) for every fan of the match.
 export function broadcastMessage(matchId: string, message: object) {
-  broadcast(matchId, JSON.stringify(message));
+  bus.publish({ kind: "message", matchId, message });
 }
+
+// The bus calls this on every server for every event: send it to the fans connected to THIS server.
+function deliver(event: BusEvent) {
+  if (event.kind === "ball") broadcast(event.ball.matchId, JSON.stringify({ type: "ball", ...event.ball }), event.ball.seq);
+  else broadcast(event.matchId, JSON.stringify(event.message));
+}
+
+// After a Redis outage some events were lost. Give every live fan the balls they missed, in order.
+async function resyncClients() {
+  for (const [matchId, fans] of clients) {
+    for (const client of [...fans]) {
+      if (!client.live || client.lastSeq < 0 || client.socket.readyState !== WebSocket.OPEN) continue;
+      client.live = false; // buffer new live messages while we catch up
+      await catchUp(client, matchId, client.lastSeq).catch(() => client.socket.terminate());
+    }
+  }
+}
+
+bus.setHandlers(deliver, resyncClients);
 
 async function handleConnection(socket: WebSocket, url: URL) {
   const matchId = url.searchParams.get("matchId");
@@ -103,11 +123,17 @@ async function handleConnection(socket: WebSocket, url: URL) {
   socket.on("close", () => clients.get(matchId)?.delete(client));
   socket.on("error", () => clients.get(matchId)?.delete(client));
 
-  // Step 1: join the match right away. New live balls now wait in `waiting`, so none can be missed.
+  // First join the match right away. New live balls now wait in `waiting`, so none can be missed.
   if (!clients.has(matchId)) clients.set(matchId, new Set());
   clients.get(matchId)!.add(client);
 
-  // Step 2: send every ball the fan missed, oldest first.
+  await catchUp(client, matchId, since);
+}
+
+// Sends the fan every ball after `since` (in order), then the live messages that waited, then goes live.
+async function catchUp(client: Client, matchId: string, since: number | null) {
+  const socket = client.socket;
+  // Step 1: send every ball the fan missed, oldest first.
   if (since !== null) {
     for (const ball of await findBallsAfter(matchId, since)) {
       socket.send(JSON.stringify({ type: "ball", ...ball }));
@@ -116,7 +142,7 @@ async function handleConnection(socket: WebSocket, url: URL) {
     if (client.lastSeq === -1) client.lastSeq = since;
   }
 
-  // Step 3: send the live messages that waited, skipping balls the fan already got in step 2,
+  // Step 2: send the live messages that waited, skipping balls the fan already got in step 1,
   // then switch to live. There is no "await" between these lines, so no ball can slip in between.
   for (const message of client.waiting) {
     if (message.ballSeq !== undefined && message.ballSeq <= client.lastSeq) continue;

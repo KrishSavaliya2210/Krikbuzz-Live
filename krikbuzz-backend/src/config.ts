@@ -7,6 +7,7 @@ export const config = {
   dbName: process.env.MONGODB_DB ?? "krikbuzz",
   frontendUrl: process.env.CORS_ORIGIN ?? "http://localhost:5173",
   jwtSecret: process.env.JWT_SECRET || "dev-only-secret",
+  redisUrl: process.env.REDIS_URL ?? "", // empty = one server only; set it to run several servers
   groqKey: process.env.GROQ_API_KEY ?? "",
   groqModel: process.env.GROQ_MODEL ?? "openai/gpt-oss-20b",
   adminEmail: (process.env.ADMIN_EMAIL ?? "").toLowerCase(),

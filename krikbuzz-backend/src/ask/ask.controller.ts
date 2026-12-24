@@ -4,7 +4,7 @@ import { makeRateLimiter } from "../lib/rateLimit.js";
 import * as askService from "./ask.service.js";
 
 // The AI costs money, so each visitor may ask 20 questions a minute.
-const askLimiter = makeRateLimiter(20, 60_000);
+const askLimiter = makeRateLimiter("ask", 20, 60_000);
 
 // POST /api/matches/:id/ask   body: { question }   -> { answer }
 export async function ask(req: Request, res: Response) {
@@ -12,9 +12,8 @@ export async function ask(req: Request, res: Response) {
   if (question.length < 1 || question.length > 300) throw new HttpError(400, "question must be between 1 and 300 characters");
 
   const key = res.locals.user?.id ?? req.ip ?? "anonymous";
-  if (askLimiter.isLimited(key)) {
-    throw new HttpError(429, "Too many questions, slow down", { "Retry-After": String(askLimiter.secondsToWait(key)) });
-  }
+  const { limited, secondsToWait } = await askLimiter.hit(key);
+  if (limited) throw new HttpError(429, "Too many questions, slow down", { "Retry-After": String(secondsToWait) });
 
   res.json(await askService.askMatch(req.params.id as string, question));
 }

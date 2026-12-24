@@ -6,7 +6,7 @@ import { broadcastMessage } from "../ws/hub.js";
 import { createChatIndexes, findRecentMessages, insertMessage, type ChatRecord } from "./chat.dao.js";
 
 // 5 messages every 10 seconds for each fan.
-const chatLimiter = makeRateLimiter(5, 10_000);
+const chatLimiter = makeRateLimiter("chat", 5, 10_000);
 
 // Runs once when the server starts.
 export async function initChat() {
@@ -22,10 +22,8 @@ export async function sendMessage(user: { id: string; name?: string }, matchId: 
   if (!(await findMatch(matchId))) throw new HttpError(404, "Match not found");
 
   // Too many messages? (Blocked messages count too, so abuse cannot be spammed either.)
-  if (chatLimiter.isLimited(user.id)) {
-    const wait = Math.max(1, chatLimiter.secondsToWait(user.id));
-    throw new HttpError(429, "Slow down: 5 messages every 10 seconds", { "Retry-After": String(wait) });
-  }
+  const { limited, secondsToWait } = await chatLimiter.hit(user.id);
+  if (limited) throw new HttpError(429, "Slow down: 5 messages every 10 seconds", { "Retry-After": String(secondsToWait) });
 
   // Is it abusive?
   const verdict = await checkMessage(text);
