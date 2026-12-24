@@ -36,7 +36,7 @@ describe("bowlOne", () => {
     expect(balls.map((b: { seq: number }) => b.seq)).toEqual(Array.from({ length: 40 }, (_, i) => i + 1));
     // 40 balls is more than one 5-over innings, so the second innings has started.
     expect(balls.some((b: { innings: number }) => b.innings === 2)).toBe(true);
-  });
+  }, 30_000); // 40 balls against a remote database
 
   it("the scoreboard matches the balls", async () => {
     const { body } = await request(app).get("/api/matches/demo");

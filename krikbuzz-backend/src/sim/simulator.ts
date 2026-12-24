@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { config } from "../config.js";
 import { changeSimControl, deleteBallsBeforeCycle, findLastBall, insertBall, readSimControl } from "../matches/matches.dao.js";
+import { addCommentary } from "../ai/commentary.js";
 import { scoreFinishedOver } from "../predictions/predictions.service.js";
 import { broadcastBall } from "../ws/hub.js";
 import { takeLease } from "./sim.dao.js";
@@ -20,6 +21,7 @@ export async function bowlOne(startNewCycle = false) {
   const ball = { ...next, matchId: MATCH_ID, seq: (last?.seq ?? 0) + 1, commentary: null, emittedAt: Date.now() };
   await insertBall(ball);
   broadcastBall(ball); // send it to every fan right away
+  void addCommentary(ball); // commentary follows as a separate message; we do not wait for it
   await scoreFinishedOver(ball); // if this ball ended an over, give out the prediction points
 
   // A new loop of the match started: forget the very old loops.

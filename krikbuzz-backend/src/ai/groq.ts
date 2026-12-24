@@ -10,6 +10,8 @@ export async function askGroq(
 ): Promise<string | null> {
   if (!config.groqKey) return null;
 
+  // gpt-oss models "think" first and the thinking counts against max_tokens, so give them extra room.
+  const thinks = config.groqModel.includes("gpt-oss");
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? 3000); // give up when it is too slow
 
@@ -21,13 +23,12 @@ export async function askGroq(
       body: JSON.stringify({
         model: config.groqModel,
         temperature: 0.2,
-        max_tokens: options.maxTokens ?? 200,
+        max_tokens: (options.maxTokens ?? 200) + (thinks ? 400 : 0),
         messages: [
           { role: "system", content: system },
           { role: "user", content: user },
         ],
-        // gpt-oss models "think" first, which would use up our small token limit
-        ...(config.groqModel.includes("gpt-oss") ? { reasoning_effort: "low" } : {}),
+        ...(thinks ? { reasoning_effort: "low" } : {}),
         ...(options.json ? { response_format: { type: "json_object" } } : {}),
       }),
     });

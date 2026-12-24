@@ -107,6 +107,11 @@ export async function insertBall(ball: BallRecord) {
   await balls().insertOne({ ...ball });
 }
 
+// Saves the commentary line of a ball (it arrives a moment after the ball itself).
+export async function setCommentary(matchId: string, seq: number, text: string) {
+  await balls().updateOne({ matchId, seq }, { $set: { commentary: text } });
+}
+
 // Removes the balls of old cycles so the demo match does not grow forever.
 export async function deleteBallsBeforeCycle(matchId: string, cycle: number) {
   await balls().deleteMany({ matchId, cycle: { $lt: cycle } });
