@@ -5,9 +5,9 @@ import { requireLogin } from "../middleware/auth.js";
 import * as controller from "./auth.controller.js";
 
 // 20 tries per minute for each IP address
-const isLimited = makeRateLimiter(20, 60_000);
+const authLimiter = makeRateLimiter(20, 60_000);
 function limitAttempts(req: Request, _res: Response, next: NextFunction) {
-  if (isLimited(req.ip ?? "")) throw new HttpError(429, "Too many attempts, try again in a minute");
+  if (authLimiter.isLimited(req.ip ?? "")) throw new HttpError(429, "Too many attempts, try again in a minute");
   next();
 }
 

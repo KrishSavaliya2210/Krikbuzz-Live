@@ -1,5 +1,6 @@
 import app from "./app.js";
 import { initAuth } from "./auth/auth.service.js";
+import { initChat } from "./chat/chat.service.js";
 import { config } from "./config.js";
 import { connectToMongo } from "./db/mongo.js";
 import { initMatches } from "./matches/matches.service.js";
@@ -18,6 +19,7 @@ async function start() {
   await initAuth();
   await initMatches();
   await initPredictions();
+  await initChat();
 
   const server = app.listen(config.port, () => {
     console.log(`Server running on http://localhost:${config.port}`);

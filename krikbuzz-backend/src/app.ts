@@ -1,6 +1,7 @@
 import cors from "cors";
 import express, { type NextFunction, type Request, type Response } from "express";
 import authRoutes from "./auth/auth.routes.js";
+import chatRoutes from "./chat/chat.routes.js";
 import { config } from "./config.js";
 import matchesRoutes from "./matches/matches.routes.js";
 import predictionsRoutes from "./predictions/predictions.routes.js";
@@ -19,6 +20,7 @@ app.get("/api/health", (_req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/matches", matchesRoutes);
 app.use("/api/matches", predictionsRoutes);
+app.use("/api/matches", chatRoutes);
 
 // Unknown /api URL.
 app.use("/api", (_req, res) => {
@@ -27,9 +29,10 @@ app.use("/api", (_req, res) => {
 
 // Any error thrown above ends up here and becomes a JSON response.
 // HttpError (and bad JSON from express.json) carry a status like 400 or 409; anything else is a 500.
-app.use((error: { status?: number; message: string }, _req: Request, res: Response, _next: NextFunction) => {
+app.use((error: { status?: number; message: string; headers?: Record<string, string> }, _req: Request, res: Response, _next: NextFunction) => {
   const status = error.status ?? 500;
   if (status === 500) console.error(error);
+  if (error.headers) res.set(error.headers); // e.g. Retry-After on a 429
   res.status(status).json({ error: status === 500 ? "Something went wrong" : error.message });
 });
 
