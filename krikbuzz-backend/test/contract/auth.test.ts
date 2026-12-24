@@ -10,7 +10,7 @@ import { connectTestDb } from "../testDb.js";
 let db: Db;
 
 beforeAll(async () => {
-  db = await connectTestDb();
+  db = await connectTestDb("auth");
   await initAuth();
   await seedAdmin("admin@test.com", "admin-pass-1");
 });

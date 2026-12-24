@@ -2,6 +2,7 @@ import cors from "cors";
 import express, { type NextFunction, type Request, type Response } from "express";
 import authRoutes from "./auth/auth.routes.js";
 import { config } from "./config.js";
+import matchesRoutes from "./matches/matches.routes.js";
 
 const app = express();
 
@@ -15,7 +16,7 @@ app.get("/api/health", (_req, res) => {
 
 // Routes of each module. Add one line here for every new module.
 app.use("/api/auth", authRoutes);
-// app.use("/api/matches", matchesRoutes);
+app.use("/api/matches", matchesRoutes);
 // app.use("/api/matches", predictionsRoutes);
 
 // Unknown /api URL.
