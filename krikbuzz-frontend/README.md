@@ -44,3 +44,25 @@ It remembers the last ball number, so after a dropped connection the server repl
 - `modules/match/lib/savedScorecard.ts` keeps the latest scorecard (score plus the last 12 balls) in `localStorage` every time the match data changes.
 - When the server cannot be reached, `OfflineScorecard` shows that saved scorecard with the time it was saved. When the connection returns, the live data and the socket take over again.
 - The service worker only runs in the production build (`npm run build && npm run preview`). When deploying, serve `sw.js` with `Cache-Control: no-cache` so updates are picked up.
+
+## Pages
+
+One page per job, with a header and navigation (top on desktop, bottom on phones) that stay while you move around. The live WebSocket connection is opened once in `pages/MatchLayout.tsx` and shared by every page.
+
+| Address | Page | What it is for |
+|---|---|---|
+| `/` | `LivePage` | scoreboard for both teams, what is happening, this over, latest ball, innings summary, ball by ball |
+| `/predict` | `PredictPage` | steps explained, choose an over and a range, my predictions and their points |
+| `/leaderboard` | `LeaderboardPage` | top three, everyone's points, where you stand |
+| `/chat` | `ChatPage` | fan chat with rules, bubbles, moderation and rate-limit messages |
+| `/ask` | `AskPage` | a conversation with the match data, with what can and cannot be asked |
+
+`vercel.json` sends every address to `index.html`, so a direct link such as `/predict` works.
+
+## Look and layout
+
+- Two themes, dark (default) and light, switched with the button in the header. The choice is saved on the device (`hooks/useTheme.ts`) and applied before the page paints. Every colour is a variable at the top of `src/index.css`.
+- Phones (under 900 px): one column, navigation at the bottom.
+- Tablets (900 px and up): navigation at the top (icons only below 1200 px), two columns. Laptops use the full width: the live page has the scoreboard on the left and a scrolling ball-by-ball feed on the right, and the Predict, Chat, Ask and Leaderboard pages have a side panel with the live score or help.
+- The header shows a small live score on every page except the Live page itself.
+- The runs-per-over chart (`RunsChart.tsx`) is drawn in SVG from the recent balls, so it needs no chart library.
