@@ -1,22 +1,27 @@
 import { useState, type FormEvent } from "react";
-import { MAX_QUESTION_LENGTH, QUESTION_IDEAS } from "../constants/ask.constants";
+import { Icon } from "../../../components/Icon";
+import { useScrollToBottom } from "../../../hooks/useScrollToBottom";
+import { MAX_QUESTION_LENGTH, QUESTION_IDEAS, SOURCE_TEXT } from "../constants/ask.constants";
 import { useAsk } from "../hooks/useAsk";
-import type { AskAnswer } from "../types/ask.types";
+import { useAskHistory } from "../hooks/useAskHistory";
 
-// Ask the match: answers come from the real match data, and anything else is politely refused.
+// Ask the match: a conversation. Answers use only the match's data, anything else is politely refused.
 export function Ask({ matchId }: { matchId: string }) {
   const ask = useAsk(matchId);
+  const { items, add, clear } = useAskHistory();
   const [question, setQuestion] = useState("");
-  const [history, setHistory] = useState<{ question: string; answer: AskAnswer }[]>([]);
+  const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
+  const listRef = useScrollToBottom<HTMLDivElement>(items.length + (pendingQuestion ? 1 : 0));
 
   function run(text: string) {
     const clean = text.trim();
     if (!clean || ask.isPending) return;
+    setPendingQuestion(clean);
+    setQuestion("");
     ask.mutate(clean, {
-      onSuccess: (answer) => {
-        setHistory((old) => [{ question: clean, answer }, ...old].slice(0, 20));
-        setQuestion("");
-      },
+      onSuccess: (answer) => add(clean, answer),
+      onError: () => setQuestion((current) => current || clean), // give the text back so nothing is lost
+      onSettled: () => setPendingQuestion(null),
     });
   }
 
@@ -26,39 +31,61 @@ export function Ask({ matchId }: { matchId: string }) {
   }
 
   return (
-    <section className="card">
-      <h2>Ask the match</h2>
-      <p className="muted">Answers use only this match's data. If it is not in the data, I will say so.</p>
-
-      <div className="chips">
-        {QUESTION_IDEAS.map((idea) => (
-          <button key={idea} className="chip" onClick={() => run(idea)} disabled={ask.isPending}>
-            {idea}
-          </button>
-        ))}
+    <section className="ask-card" aria-label="Ask the match">
+      <div className="ask-thread" ref={listRef} role="log" aria-live="polite" aria-label="Questions and answers">
+        {items.length === 0 && !pendingQuestion ? (
+          <div className="ask-welcome">
+            <Icon name="ask" size={36} />
+            <p><strong>Ask anything about this match</strong></p>
+            <p className="muted">Tap a question below or type your own.</p>
+          </div>
+        ) : (
+          <>
+            {items.map((item) => (
+              <div key={item.id} className="qa-pair">
+                <p className="q-bubble">{item.question}</p>
+                <div className={`a-bubble ${item.answer.source}`}>
+                  <p>{item.answer.answer}</p>
+                  <p className="a-source small">{SOURCE_TEXT[item.answer.source]}</p>
+                </div>
+              </div>
+            ))}
+            {pendingQuestion && (
+              <div className="qa-pair">
+                <p className="q-bubble">{pendingQuestion}</p>
+                <div className="a-bubble thinking">
+                  <p className="muted">Checking the scorecard…</p>
+                </div>
+              </div>
+            )}
+          </>
+        )}
       </div>
 
-      <form onSubmit={submit} className="inline-form">
-        <label className="sr-only" htmlFor="ask-text">
-          Your question
-        </label>
-        <input id="ask-text" value={question} onChange={(event) => setQuestion(event.target.value)} maxLength={MAX_QUESTION_LENGTH} placeholder="Ask anything about this match…" />
-        <button className="primary" disabled={ask.isPending || !question.trim()}>
-          {ask.isPending ? "Asking…" : "Ask"}
-        </button>
-      </form>
-
-      <div aria-live="polite">{ask.isError && <p className="error">{ask.error.message}</p>}</div>
-
-      <ul className="plain qa">
-        {history.map((item, index) => (
-          <li key={index}>
-            <p className="q">{item.question}</p>
-            <p className={item.answer.source === "refused" ? "a refused" : "a"}>{item.answer.answer}</p>
-            <p className="muted small">{item.answer.source === "refused" ? "Not in the match data" : "From the match data"}</p>
-          </li>
-        ))}
-      </ul>
+      <div className="ask-footer">
+        <div className="chips" aria-label="Question ideas">
+          {QUESTION_IDEAS.slice(0, items.length > 0 ? 3 : QUESTION_IDEAS.length).map((idea) => ( // fewer chips once the conversation has started, to leave room for it
+            <button key={idea} type="button" className="chip" onClick={() => run(idea)} disabled={ask.isPending}>
+              {idea}
+            </button>
+          ))}
+        </div>
+        <div aria-live="polite">{ask.isError && <p className="banner error">{ask.error.message}</p>}</div>
+        <form onSubmit={submit} className="chat-form">
+          <label className="sr-only" htmlFor="ask-text">
+            Your question
+          </label>
+          <input id="ask-text" value={question} onChange={(event) => setQuestion(event.target.value)} maxLength={MAX_QUESTION_LENGTH} placeholder="Ask about the match…" autoComplete="off" />
+          <button className="primary icon-button" disabled={ask.isPending || !question.trim()} aria-label="Ask">
+            <Icon name="send" size={20} />
+          </button>
+        </form>
+        {items.length > 0 && (
+          <button type="button" className="link small" onClick={clear}>
+            Clear conversation
+          </button>
+        )}
+      </div>
     </section>
   );
 }

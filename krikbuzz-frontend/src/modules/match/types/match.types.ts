@@ -50,7 +50,7 @@ export type MatchDetails = {
   recent: Ball[];
 };
 
-export type Summary = { innings: number; team: string; runs: number; wickets: number; overs: string; summary: string; highlights: string[]; source: string };
+export type Summary = { cycle: number; innings: number; team: string; runs: number; wickets: number; overs: string; summary: string; highlights: string[]; source: string };
 
 // Everything the server can push over the WebSocket.
 export type SocketMessage =
